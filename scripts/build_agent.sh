@@ -126,7 +126,7 @@ fi
 echo -e "${YELLOW}🔨 Building agent Docker image...${NC}"
 
 # Build the agent Docker image
-BUILD_CMD="docker build --platform=linux/amd64 -t $AGENT_ID $AGENT_DIR/ \
+BUILD_CMD="docker build --platform=linux/amd64 -t $AGENT_ID -f $AGENT_DIR/Dockerfile .. \
     --build-arg SUBMISSION_DIR=/home/submission \
     --build-arg LOGS_DIR=/home/logs \
     --build-arg CODE_DIR=/home/code \
