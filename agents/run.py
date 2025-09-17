@@ -1,4 +1,5 @@
 import logging
+import codecs
 import time
 from pathlib import Path
 
@@ -59,8 +60,21 @@ def execute_agent(container: Container, agent: Agent, logger: logging.Logger):
     logger.info("Running agent...")
     exit_code, output = container.exec_run(cmd, stream=True, user="nonroot")
 
+    # Robust, incremental UTF-8 decoding to avoid split multibyte errors
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
     for chunk in output:
-        logger.info(f"[Container] {chunk.decode('utf-8').strip()}")
+        # Some backends may yield str; normalize to str safely
+        if isinstance(chunk, (bytes, bytearray)):
+            text = decoder.decode(chunk, final=False)
+        else:
+            text = str(chunk)
+        text = text.strip()
+        if text:
+            logger.info(f"[Container] {text}")
+    # Flush any buffered decoder state
+    remaining = decoder.decode(b"", final=True).strip()
+    if remaining:
+        logger.info(f"[Container] {remaining}")
 
 
 def clean_up(container: Container, logger: logging.Logger, retain: bool = False) -> bool:
@@ -140,6 +154,7 @@ def run_in_container(
 
     logger.info(purple(f"Run started: {run_dir}"))
     try:
+        output_saved = False
         time_start = time.monotonic()
         container.start()
         logger.info("Waiting for grading server to start...")
@@ -157,7 +172,7 @@ def run_in_container(
             
             # Try to get container logs
             try:
-                container_logs = container.logs(stdout=True, stderr=True, tail=50).decode('utf-8')
+                container_logs = container.logs(stdout=True, stderr=True, tail=50).decode('utf-8', errors='replace')
                 logger.error("Container logs (last 50 lines):")
                 for line in container_logs.split('\n'):
                     if line.strip():
@@ -170,7 +185,7 @@ def run_in_container(
                 ps_exit, ps_output = container.exec_run("ps aux")
                 if ps_exit == 0:
                     logger.error("Running processes in container:")
-                    for line in ps_output.decode('utf-8').split('\n'):
+                    for line in ps_output.decode('utf-8', errors='replace').split('\n'):
                         if line.strip():
                             logger.error(f"[Process] {line}")
                 else:
@@ -182,13 +197,13 @@ def run_in_container(
             try:
                 log_check_exit, log_check_output = container.exec_run("ls -la /home/logs/ || echo 'No logs dir'")
                 logger.error("Contents of /home/logs/:")
-                logger.error(log_check_output.decode('utf-8'))
+                logger.error(log_check_output.decode('utf-8', errors='replace'))
                 
                 # Try to read entrypoint log if it exists
                 entrypoint_log_exit, entrypoint_log_output = container.exec_run("tail -50 /home/logs/entrypoint.log 2>/dev/null || echo 'No entrypoint.log'")
                 if entrypoint_log_exit == 0:
                     logger.error("Entrypoint log (last 50 lines):")
-                    for line in entrypoint_log_output.decode('utf-8').split('\n'):
+                    for line in entrypoint_log_output.decode('utf-8', errors='replace').split('\n'):
                         if line.strip():
                             logger.error(f"[Entrypoint] {line}")
             except Exception as entrypoint_error:
@@ -200,10 +215,18 @@ def run_in_container(
             
         execute_agent(container, agent, logger)
         save_output(container, run_dir, container_config)
+        output_saved = True
         time_end = time.monotonic()
         logger.info(f"Run completed in {time_end - time_start:.2f} seconds.")
         return run_dir
     except Exception as e:
         raise e
     finally:
+        # Best-effort attempt to save outputs even on failure, before cleanup
+        try:
+            if not locals().get('output_saved', False):
+                logger.info("Attempting to save outputs after failure...")
+                save_output(container, run_dir, container_config)
+        except Exception as save_err:
+            logger.error(f"Failed to save outputs in failure path: {save_err}")
         clean_up(container, logger, retain_container)

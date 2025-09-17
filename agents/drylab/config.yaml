@@ -1,0 +1,40 @@
+vars:
+  time_limit: &time_limit 3600
+
+drylab:
+  start: drylab/start.sh
+  dockerfile: drylab/Dockerfile
+  kwargs_type: argparse
+  kwargs:
+    language: "R"
+    mode: "conversation"
+    timeout_seconds: *time_limit
+  env_vars:
+    # Environment variables (see .env for values)
+    MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+    MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    MODAL_PROFILE: ${{ secrets.MODAL_PROFILE }}
+    AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+    AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    AWS_REGION: ${{ secrets.AWS_REGION }}
+    TIME_LIMIT_SECS: ${{ secrets.TIME_LIMIT_SECS }}
+    LANGGRAPH_CACHE_POSTGRES_DB_URL: ${{ secrets.LANGGRAPH_CACHE_POSTGRES_DB_URL }}
+    DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    REDIS_URL: ${{ secrets.REDIS_URL }}
+    GOOGLE_CREDENTIALS_JSON_BASE64: ${{ secrets.GOOGLE_CREDENTIALS_JSON_BASE64 }}
+    GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    S3_MOUNT_ROLE_ARN: ${{ secrets.S3_MOUNT_ROLE_ARN }}
+    MODAL_IMAGE: ${{ secrets.MODAL_IMAGE }}
+    OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
+    AWS_BUCKET_NAME: ${{ secrets.AWS_BUCKET_NAME }}
+    LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+    LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+    LANGFUSE_HOST: ${{ secrets.LANGFUSE_HOST }}
+    USE_LANGFUSE_LOGGING: ${{ secrets.USE_LANGFUSE_LOGGING }}
+    GCLOUD_LOCATION: ${{ secrets.GCLOUD_LOCATION }}
+    GCLOUD_PROJECT_ID: ${{ secrets.GCLOUD_PROJECT_ID }}
+    SANDBOX_PROVIDER: ${{ secrets.SANDBOX_PROVIDER }}
+    OPENSEARCH_URL: ${{ secrets.OPENSEARCH_URL }}
+    CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+    OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
